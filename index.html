@@ -37,7 +37,7 @@ h1{color:var(--hd);font-size:1.35rem;line-height:1.2;font-weight:800;overflow-wr
 #rig{position:absolute;top:0;transform-origin:50% 50%;will-change:transform}
 #rig .raft{display:block;width:100%;height:auto;overflow:visible}
 .scene{touch-action:none;user-select:none;-webkit-user-select:none}
-#rig,.pal{transition:width .5s,left .5s,margin .5s}
+#rig.ready,.ready .pal{transition:width .5s,left .5s,margin .5s}
 .pal{position:absolute;width:var(--s);margin-left:calc(var(--s)/-2);bottom:52%;padding:0;background:none;border-radius:40%;transform:translateY(calc(var(--s)*.055))}
 .bubble{position:absolute;bottom:0;border-radius:50%;border:2px solid #ffffff88;animation:rise linear infinite}
 @keyframes rise{from{opacity:0}20%{opacity:1}to{transform:translateY(-120px);opacity:0}}
@@ -722,7 +722,7 @@ document.addEventListener("visibilitychange",tick);setInterval(tick,30000);
 // Now and then a cat says something
 setInterval(()=>{if(document.hidden||sleepy||game||document.querySelector("dialog[open]")||$("say").classList.contains("on"))return;
   const i=Math.floor(Math.random()*cats.length);if(Math.random()<.5){perform(i,"wiggle");say(i,pick(["Mew?","Sip time?","Prrrr...","Splish splash!"]))}},9000);
-render();rig.y.x=ride0();save();requestAnimationFrame(loop);
+render();rig.y.x=ride0();save();requestAnimationFrame(loop);setTimeout(()=>$("rig").classList.add("ready"),300);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
