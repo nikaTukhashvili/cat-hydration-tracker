@@ -37,8 +37,8 @@ h1{color:var(--hd);font-size:1.35rem;line-height:1.2;font-weight:800;overflow-wr
 #rig{position:absolute;top:0;transform-origin:50% 50%;will-change:transform}
 #rig .raft{display:block;width:100%;height:auto;overflow:visible}
 .scene{touch-action:none;user-select:none;-webkit-user-select:none}
-#rig.ready,.ready .pal{transition:width .5s,left .5s,margin .5s}
-.pal{position:absolute;width:var(--s);margin-left:calc(var(--s)/-2);bottom:52%;padding:0;background:none;border-radius:40%;transform:translateY(calc(var(--s)*.055))}
+#rig.ready,.ready .pal{transition:width .5s,left .6s ease-in-out,margin .5s}
+.pal{position:absolute;width:calc(var(--s)*var(--k,1));margin-left:calc(var(--s)*var(--k,1)/-2);bottom:52%;padding:0;background:none;border-radius:40%;transform:translateY(calc(var(--s)*var(--k,1)*.055))}
 .bubble{position:absolute;bottom:0;border-radius:50%;border:2px solid #ffffff88;animation:rise linear infinite}
 @keyframes rise{from{opacity:0}20%{opacity:1}to{transform:translateY(-120px);opacity:0}}
 svg.cat{display:block;width:100%;height:auto;overflow:visible}
@@ -115,8 +115,8 @@ input[type=range]{padding:0;border:0;accent-color:var(--deep);height:36px;backgr
 .toast.on{transform:none;opacity:1;visibility:visible}
 .toast button{margin-left:auto;flex:none;background:var(--duck);color:var(--ink);border-radius:13px;min-height:44px;padding:0 14px}
 .tabs small{display:block;font-weight:600;font-size:.8rem;color:var(--soft)}.tabs button:disabled{background:#F3E6EA;color:var(--soft)}.tabs button:disabled svg.cat{filter:brightness(0);opacity:.2}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
-.tabs button{background:#FBE1E7;border-radius:20px;padding:6px 4px 10px;font-weight:800;overflow-wrap:anywhere}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px;margin-top:14px}
+.tabs button{font-size:.9rem;background:#FBE1E7;border-radius:20px;padding:6px 4px 10px;font-weight:800;overflow-wrap:anywhere}
 .tabs svg.cat{width:88%;height:auto;margin:auto}
 .tabs button[aria-pressed=true]{background:var(--duck)}
 .view{position:relative;display:block;height:92px;border-radius:14px;overflow:hidden;margin-bottom:8px}.card:disabled .view{filter:grayscale(1);opacity:.45}
@@ -180,6 +180,7 @@ select{width:100%;margin-top:6px;border:2px solid #DDB0BE;border-radius:14px;pad
   <label>Grey cat<input id="n1" maxlength="14" autocomplete="off"></label>
   <label>Brown tabby<input id="n2" maxlength="14" autocomplete="off"></label>
   <label>Siamese<input id="n3" maxlength="14" autocomplete="off"></label>
+  <label>Big white and yellow cat<input id="n4" maxlength="14" autocomplete="off"></label>
   <label>Eye patch side, as you look at the cat<select id="patch"><option value="l">Left</option><option value="r">Right</option></select></label>
   <h3>Extras</h3>
   <label class="tg" style="margin-top:0"><input type="checkbox" id="tilt">Tilt the phone to steer the raft</label><p class="note" id="tiltMsg" aria-live="polite"></p>
@@ -210,7 +211,9 @@ const CREW = [
   {id:"morhen",name:"Morhen", goals:3, fur:"#BD9163", dark:"#5C4030", eye:"#C3DC9C", pat:"brown", nose:"#CF6A4B",
    lines:["I only came for the sunbeam.","Strrretch... and sip.","Is this spot taken?","Five more minutes of floating.","Belly up, bottoms up!","Warm sun, cool water. Perfect."]},
   {id:"mochi", name:"Mochi",  goals:7, fur:"#F8ECDA", dark:"#5A4038", eye:"#5AA2EC", pat:"point",
-   lines:["MEOW. Drink. MEOW.","I have opinions about this water.","Look at me. Now drink.","Finally, some good service.","Did you sip? Tell me everything.","Blue eyes, blue water."]}
+   lines:["MEOW. Drink. MEOW.","I have opinions about this water.","Look at me. Now drink.","Finally, some good service.","Did you sip? Tell me everything.","Blue eyes, blue water."]},
+  {id:"leo",   name:"Leo",    goals:12, fur:"#FFFAF0", dark:"#F3B93F", pat:"leo", heavy:true, size:1.18,   // heavy: the raft tips to his side
+   lines:["I'm not heavy. The raft is light.","Was this side always lower?","Is there a snack with this water?","Fluffy. The word is fluffy.","Big boy, big sips.","Everybody hold on, I'm getting comfy."]}
 ];
 // "at" = total fish needed. Items are listed in the order they unlock.
 const ITEMS = [
@@ -232,7 +235,8 @@ const NOTES = [
   {goals:3,  from:"Morhen", text:"Three days! I would get up to congratulate you, but this is a very good sunny spot."},
   {goals:7,  from:"Mochi",  text:"SEVEN. I told everyone. Loudly. You are welcome."},
   {goals:14, from:"Momo",   text:"Two weeks at sea, and still the best crew a cat could ask for."},
-  {goals:30, from:"Fiso, Momo, Morhen and Mochi", text:"Thirty days! You take such good care of us. We are so glad you are taking care of you, too."},
+  {goals:21, from:"Leo",    text:"Three weeks! I saved you half my snack. Well, I saved you a photo of it."},
+  {goals:30, from:"Fiso, Momo, Morhen, Mochi and Leo", text:"Thirty days! You take such good care of us. We are so glad you are taking care of you, too."},
   {date:"01-01", from:"The whole crew", text:"Happy New Year! First sip of the year is the lucky one."}
 ];
 const SLEEPY_HOURS = 2;                // cats nod off after this long without a drink
@@ -265,13 +269,14 @@ const days=n=>n+(n===1?" day":" days"), pick=a=>a[Math.floor(Math.random()*a.len
 const esc=t=>t.replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 const has=(k,id)=>ITEMS.some(i=>i.k===k&&i.id===id);
-const blank=()=>({name:(Q.get("name")||FRIEND).slice(0,20),goal:2000,patch:"l",mode:"float",bg:"bath",ride:"",sound:true,tilt:false,taught:false,last:0,read:[],crew:CREW.map(c=>({name:c.name,hat:""})),days:{}});
+const blank=()=>({name:(Q.get("name")||FRIEND).slice(0,20),goal:2000,patch:"l",leoLeft:false,mode:"float",bg:"bath",ride:"",sound:true,tilt:false,taught:false,last:0,read:[],crew:CREW.map(c=>({name:c.name,hat:""})),days:{}});
 // days: {"2026-01-31":{goal:2000,log:[250,250]}}
 function clean(o){
   const s=blank(); if(!o||typeof o!=="object")return s;
   if(typeof o.name==="string"&&o.name)s.name=o.name.slice(0,20);
   if(o.goal>=1000&&o.goal<=3500)s.goal=+o.goal;
   if(o.patch==="r")s.patch="r";
+  if(o.leoLeft===true)s.leoLeft=true;
   if(o.sound===false)s.sound=false;if(o.tilt===true)s.tilt=true;if(o.taught===true)s.taught=true;
   if(o.last>0&&o.last<=Date.now())s.last=+o.last;
   if(Array.isArray(o.read))s.read=o.read.filter(x=>typeof x==="string"&&x.length<14).slice(-200);
@@ -317,17 +322,20 @@ let uid=0;
 // A sitting cat made of simple parts. The rig below moves: .all, .head, .face, .earL, .earR, .tail, .open, .happy
 const HEAD="M45 92C45 57 67 45 100 45S155 57 155 92C155 124 133 136 100 136S45 124 45 92Z";
 const BODY="M57 212C46 172 60 122 100 122S154 172 143 212C130 220 70 220 57 212Z";
+const HEAD2="M43 92C43 57 66 45 100 45S157 57 157 92C168 128 138 141 100 141S32 128 43 92Z";
+const BODY2="M50 214C12 194 22 122 100 120S188 194 150 214C132 223 68 223 50 214Z";
 function catSVG(c,o={}){
   const n=++uid,h="h"+n,b="b"+n,e=c.eye,line="#40223F",ec=e||line,O="#F28C2E",Y="#FFC64D";
-  const cal=c.pat==="patches",pt=c.pat==="point",tux=c.pat==="tux",br=c.pat==="brown",tab=c.pat==="tabby"||br,cream="#F3E1C0";
-  const eL=cal?O:pt?c.dark:c.fur,eR=cal?Y:pt?c.dark:c.fur,paw=tux?"#fff":pt?c.dark:br?"#46302A":c.fur;
+  const cal=c.pat==="patches",pt=c.pat==="point",tux=c.pat==="tux",br=c.pat==="brown",tab=c.pat==="tabby"||br,cream="#F3E1C0",leo=c.pat==="leo",HD=leo?HEAD2:HEAD,BD=leo?BODY2:BODY,pw=leo?26:18;
+  const eL=cal?O:pt||leo?c.dark:c.fur,eR=cal?Y:pt||leo?c.dark:c.fur,paw=tux?"#fff":pt?c.dark:br?"#46302A":c.fur;
   const st=`stroke="${c.dark}" stroke-width="8" stroke-linecap="round" fill="none"`;
   const face=cal?`<path d="M40 40H90Q98 68 76 74T46 100H40Z" fill="${O}"/><path d="M160 40H118Q110 60 126 66T160 86Z" fill="${Y}"/>`:
     br?`<path d="M100 42V60M84 43Q80 52 86 62M116 43Q120 52 114 62" ${st}/><path d="M44 92L57 95M46 106L57 106M156 92L143 95M154 106L143 106" ${st}/><g fill="#E0BE8E"><ellipse cx="77" cy="93" rx="15" ry="16"/><ellipse cx="123" cy="93" rx="15" ry="16"/></g><path d="M100 96C84 98 74 112 80 124Q90 140 100 140T120 124C126 112 116 98 100 96Z" fill="${cream}"/>`:
     tab?`<path d="M100 42V62M82 44V57M118 44V57" ${st}/>`:tux?'<path d="M100 70Q93 94 68 106Q74 138 100 138T132 106Q107 94 100 70Z" fill="#fff"/>':
+    leo?`<path d="M30 36H94Q96 64 84 78T52 108L30 112Z" fill="${c.dark}"/><path d="M170 36H106Q104 64 116 78T148 108L170 112Z" fill="${c.dark}"/>`:
     pt?`<ellipse cx="100" cy="102" rx="47" ry="42" fill="url(#g${n})"/>`:
     c.pat==="stars"?'<g fill="#FFE27A"><circle cx="76" cy="60" r="3"/><circle cx="124" cy="62" r="4"/><circle cx="100" cy="55" r="2.5"/></g>':"";
-  const coat=cal?`<circle cx="142" cy="180" r="27" fill="${O}"/><circle cx="60" cy="160" r="15" fill="${Y}"/>`:tab?`${br?`<path d="M100 118Q74 134 82 172Q100 190 118 172Q126 134 100 118Z" fill="${cream}"/>`:""}<path d="M50 168H66M50 186H64M150 168H134M150 186H136" ${st}/>`:
+  const coat=leo?`<path d="M10 110H58Q72 146 44 172T14 206Z" fill="${c.dark}"/><path d="M190 128H156Q134 150 152 170T190 190Z" fill="${c.dark}"/><path d="M70 193Q100 207 130 193" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" opacity=".13"/>`:cal?`<circle cx="142" cy="180" r="27" fill="${O}"/><circle cx="60" cy="160" r="15" fill="${Y}"/>`:tab?`${br?`<path d="M100 118Q74 134 82 172Q100 190 118 172Q126 134 100 118Z" fill="${cream}"/>`:""}<path d="M50 168H66M50 186H64M150 168H134M150 186H136" ${st}/>`:
     tux?'<path d="M100 118Q72 130 82 176Q100 196 118 176Q128 130 100 118Z" fill="#fff"/>':c.pat==="stars"?'<g fill="#FFE27A"><circle cx="72" cy="170" r="3"/><circle cx="130" cy="160" r="3"/><circle cx="122" cy="188" r="2.5"/></g>':"";
   const side=c.patch?S.patch:"",px=side==="l"?77:123,m=side==="l"?1:-1;
   const eye=x=>`<ellipse cx="${x}" cy="94" rx="9" ry="10.5" fill="${ec}"/>${e?`<ellipse cx="${x}" cy="95" rx="${br?4:5.5}" ry="8.5" fill="#1C1322"/>`:""}<circle cx="${x+3}" cy="90" r="3.2" fill="#fff"/>`;
@@ -336,13 +344,13 @@ function catSVG(c,o={}){
   const both=f=>(side==="l"?"":f(77))+(side==="r"?"":f(123)),sh=o.hat==="shades";
   const mouth=c.teeth?"#9A8FB0":e&&!tux&&!br?"#fff":line,ns=c.nose||"#FF7E93";
   const patch=side?`<path d="M${px-m*34} 110L${px+m*66} 46" stroke="#2B2338" stroke-width="5"/><path d="M${px-16} 82Q${px} 76 ${px+16} 82Q${px+18} 109 ${px} 111Q${px-18} 109 ${px-16} 82Z" fill="#2B2338"/><path transform="translate(${px-7.5} 86) scale(.63)" d="M12 21C-4 10 6 0 12 7C18 0 28 10 12 21Z" fill="#FF8FA6"/>`:"";
-  return `<svg class="cat" viewBox="10 -8 180 236" aria-hidden="true"><defs><clipPath id="${h}"><path d="${HEAD}"/></clipPath><clipPath id="${b}"><path d="${BODY}"/></clipPath>${pt?`<radialGradient id="g${n}"><stop offset=".35" stop-color="${c.dark}"/><stop offset="1" stop-color="${c.dark}" stop-opacity="0"/></radialGradient>`:""}</defs><g class="all">
-  <path class="tail" d="M136 206C166 212 180 188 168 160" fill="none" stroke="${cal?O:tab?c.fur:c.dark}" stroke-width="16" stroke-linecap="round"/>${tab?`<path class="tail" d="M136 206C166 212 180 188 168 160" fill="none" stroke="${c.dark}" stroke-width="16" stroke-dasharray="9 10" stroke-dashoffset="-6"/>`:""}
-  <path d="${BODY}" fill="${c.fur}"/><g clip-path="url(#${b})">${coat}<ellipse cx="100" cy="128" rx="50" ry="19" opacity=".13"/><path d="M100 192V222" stroke="#000" stroke-width="4" opacity=".14"/></g>
-  <g fill="${paw}"><ellipse cx="82" cy="211" rx="17" ry="10"/><ellipse cx="118" cy="211" rx="17" ry="10"/></g><path d="M77 209V215M87 209V215M113 209V215M123 209V215" stroke="#000" stroke-width="2.5" stroke-linecap="round" opacity=".2"/>
+  return `<svg class="cat" viewBox="10 -8 180 236" aria-hidden="true"><defs><clipPath id="${h}"><path d="${HD}"/></clipPath><clipPath id="${b}"><path d="${BD}"/></clipPath>${pt?`<radialGradient id="g${n}"><stop offset=".35" stop-color="${c.dark}"/><stop offset="1" stop-color="${c.dark}" stop-opacity="0"/></radialGradient>`:""}</defs><g class="all">
+  ${leo?'<g transform="translate(16 0)">':""}<path class="tail" d="M136 206C166 212 180 188 168 160" fill="none" stroke="${cal?O:tab?c.fur:c.dark}" stroke-width="16" stroke-linecap="round"/>${tab?`<path class="tail" d="M136 206C166 212 180 188 168 160" fill="none" stroke="${c.dark}" stroke-width="16" stroke-dasharray="9 10" stroke-dashoffset="-6"/>`:""}${leo?"</g>":""}
+  <path d="${BD}" fill="${c.fur}"/><g clip-path="url(#${b})">${coat}<ellipse cx="100" cy="128" rx="50" ry="19" opacity=".13"/>${leo?"":'<path d="M100 192V222" stroke="#000" stroke-width="4" opacity=".14"/>'}</g>
+  <g fill="${paw}"><ellipse cx="${100-pw}" cy="211" rx="17" ry="10"/><ellipse cx="${100+pw}" cy="211" rx="17" ry="10"/></g>${leo?`<g fill="none" stroke="#000" stroke-width="2.5" opacity=".13"><path d="M57 210A17 10 0 0 1 91 210M109 210A17 10 0 0 1 143 210"/></g>`:""}<path d="M${95-pw} 209V215M${105-pw} 209V215M${95+pw} 209V215M${105+pw} 209V215" stroke="#000" stroke-width="2.5" stroke-linecap="round" opacity=".2"/>
   <g class="head"><g class="earL"><path d="M54 74L55 28L88 52Z" fill="${eL}" stroke="${eL}" stroke-width="9" stroke-linejoin="round"/><path d="M61 58L61 39L75 50Z" fill="#FFA9B8" stroke="#FFA9B8" stroke-width="4" stroke-linejoin="round"/></g>
   <g class="earR"><path d="M146 74L145 28L112 52Z" fill="${eR}" stroke="${eR}" stroke-width="9" stroke-linejoin="round"/><path d="M139 58L139 39L125 50Z" fill="#FFA9B8" stroke="#FFA9B8" stroke-width="4" stroke-linejoin="round"/></g>
-  <path d="${HEAD}" fill="${c.fur}"/><g clip-path="url(#${h})">${face}<g class="face">${patch}<ellipse cx="62" cy="112" rx="10" ry="6.5" fill="#FF8FA6" opacity=".6"/><ellipse cx="138" cy="112" rx="10" ry="6.5" fill="#FF8FA6" opacity=".6"/>
+  <path d="${HD}" fill="${c.fur}"/><g clip-path="url(#${h})">${face}<g class="face">${patch}<ellipse cx="62" cy="112" rx="10" ry="6.5" fill="#FF8FA6" opacity=".6"/><ellipse cx="138" cy="112" rx="10" ry="6.5" fill="#FF8FA6" opacity=".6"/>
   ${sh?"":`<g class="open">${both(eye)}</g><g class="happy" style="display:none">${both(smile)}</g><g class="sleep" style="display:none">${both(doze)}</g>`}
   <path d="M95 104H105L100 109.5Z" fill="${ns}" stroke="${ns}" stroke-width="3" stroke-linejoin="round"/><path d="M100 111Q99 119 90 117M100 111Q101 119 110 117" fill="none" stroke="${mouth}" stroke-width="3.2" stroke-linecap="round"/>${c.teeth?'<path d="M90.8 118.6L92.8 123.4L95.4 118.4ZM104.6 118.4L107.2 123.4L109.2 118.6Z" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>':""}${sh?`<g transform="translate(0 4)">${HATS.shades}</g>`:""}</g></g>
   ${sh?"":HATS[o.hat]||""}</g></g></svg>`;
@@ -388,13 +396,13 @@ const newCat=()=>({sq:spring(0),lean:spring(0),head:spring(0),z:spring(0),zT:rnd
 
 function layout(){
   const sc=$("scene"),h=sc.clientHeight,w=sc.clientWidth,n=crewN(),surf=S.mode==="surf";
-  const s=Math.max(62,Math.min([0,230,215,195,165][n],h*[0,.47,.44,.4,.4][n],w*[0,.47,.42,.36,.29][n])),rw=Math.min(w*.93,s*[0,1.55,2.15,2.65,3.25][n]);
+  const s=Math.max(58,Math.min([0,230,215,195,165,150][n],h*[0,.47,.44,.4,.4,.37][n],w*[0,.47,.42,.36,.29,.262][n])),rw=Math.min(w*.93,s*[0,1.55,2.15,2.65,3.25,3.56][n]);
   const d=today(),p=Math.min(1,sum(d)/d.goal),amp=surf?7+p*Math.min(24,h*.065):3.5+p*3;
-  const base=Math.min(64,h*.2),tall=s*1.3+42+amp,level=base+p*Math.max(h*.12,h-tall-base);
+  const base=Math.min(64,h*.2),tall=s*(n>4?1.5:1.3)+42+amp,level=base+p*Math.max(h*.12,h-tall-base);
   geo={w,h,s,n,p,surf,amp,level,rw};
-  const R=$("rig"),X=[0,[50],[28,72],[19,50,81],[14,38,62,86]][n];
+  const R=$("rig"),X=[0,[50],[28,72],[19,50,81],[14,38,62,86],S.leoLeft?[34,52.5,71,89.5,12.5]:[10.5,29,47.5,66,87.5]][n];
   R.style.width=rw+"px";R.style.left=(w-rw)/2+"px";R.style.setProperty("--s",s+"px");
-  [...$("pals").children].forEach((e,i)=>{e.style.left=X[i]+"%"});geo.X=X.map(x=>(w-rw)/2+x/100*rw);
+  [...$("pals").children].forEach((e,i)=>{e.style.left=X[i]+"%";e.style.setProperty("--k",CREW[i].size||1)});geo.X=X.map(x=>(w-rw)/2+x/100*rw);
   const c=$("fx"),q=Math.min(2,devicePixelRatio||1);if(c.width!==Math.round(w*q)||c.height!==Math.round(h*q)){c.width=Math.round(w*q);c.height=Math.round(h*q);ctx=c.getContext("2d");ctx.scale(q,q)}
   if(!sea.level.x)sea.level.x=level;
   if(calm())still();
@@ -427,7 +435,7 @@ function drawSea(){
 }
 
 /* Tricks. Each returns the pose at time t, or null when it is over. y is up in cat units (a cat is 236 tall). */
-const AIR={hop:[.5,20],jump:[.95,78],spin:[1.05,62],flip:[1.1,95],arrive:[.75,330]}, GROUND={wiggle:1.2,hearts:2,disco:2.4,zoom:1.7};
+const AIR={hop:[.5,20],jump:[.95,78],spin:[1.05,62],flip:[1.1,95],arrive:[.75,330],boing:[.62,40]}, GROUND={wiggle:1.2,hearts:2,disco:2.4,zoom:1.7};
 const smooth=u=>u*u*(3-2*u);
 function pose(c,a){
   const t=a.t,q={x:0,y:0,sq:0,sx:1,rot:0,turn:0,head:0,happy:true};
@@ -439,7 +447,7 @@ function pose(c,a){
     const [dur,H]=AIR[a.type],prep=a.type==="hop"?.08:.17,air=dur-prep;
     if(t<prep){q.sq=-.2*(a.type==="hop"?.4:1)*Math.sin(t/prep*Math.PI/2);return q}
     const u=(t-prep)/air;if(u>=1)return null;
-    q.y=H*4*u*(1-u);q.sq=.13*Math.abs(1-2*u)*(a.type==="hop"?.4:1);
+    q.y=H*(CREW[a.i].heavy?.72:1)*4*u*(1-u);q.sq=.13*Math.abs(1-2*u)*(a.type==="hop"?.4:1);
     if(a.type==="spin"){const k=Math.cos(smooth(u)*TAU*2);q.sx=(k<0?-1:1)*Math.max(.42,Math.abs(k));q.back=k<0}
     if(a.type==="flip")q.turn=-360*smooth(u);
     return q}
@@ -455,7 +463,8 @@ function pose(c,a){
 function perform(i,type=pick(tricks()),delay=0){const c=cats[i];if(!c)return;if(calm())return;c.act={type,t:-delay,i}}
 function land(i,heavy){ // the raft dips and the neighbours feel it
   const side=(geo.X[i]-geo.w/2)/geo.w;cats[i].sq.v-=heavy?3.2:1.2;rig.y.v-=heavy?105:24;rig.r.v+=side*(heavy?62:16);
-  cats.forEach((c,j)=>{if(j!==i&&heavy)c.sq.v-=1.3});if(heavy){emit("drop",12,i);sound("splash",.55)}}
+  const big=heavy&&CREW[i].heavy;if(big){rig.y.v-=90;rig.r.v+=side*110}
+  cats.forEach((c,j)=>{if(j!==i&&heavy){c.sq.v-=1.3;if(big&&!c.act)perform(j,"boing",.03+Math.abs(geo.X[j]-geo.X[i])/geo.w*.16)}});if(heavy){emit("drop",big?26:12,i);sound("splash",big?1:.55)}}
 
 /* Particles, drawn on one canvas */
 const HEART=new Path2D("M12 21C-4 10 6 0 12 7C18 0 28 10 12 21Z"),STAR=new Path2D("M12 1L15 9L23 9L17 14L19 22L12 17L5 22L7 14L1 9L9 9Z");
@@ -564,32 +573,35 @@ function place(){
   [...$("toys").children].forEach((e,i)=>{const x=TOYX[i]/100*w;e.style.translate=`0 ${(h-sea.level.x-swellAt(x)+DIP[i]-30).toFixed(1)}px`});
   {const x=w*.62;$("bottle").style.transform=`translate(${(x-34).toFixed(1)}px,${(h-sea.level.x-swellAt(x)-24).toFixed(1)}px) rotate(${(Math.sin(sea.t*1.3)*9-14).toFixed(1)}deg)`}
   if(sayI>=0){const b=$("say"),bw=b.offsetWidth,cx=catX(sayI),l=Math.max(8,Math.min(w-bw-8,cx-bw/2)),hat=owned("hat",S.crew[sayI].hat)&&!["shades","bow","flower"].includes(S.crew[sayI].hat);
-    b.style.left=l+"px";b.style.bottom=rig.y.x+geo.s*(hat?1.34:1.16)+"px";b.style.setProperty("--tip",Math.max(20,Math.min(bw-20,cx-l))+"px")}
+    b.style.left=l+"px";b.style.bottom=rig.y.x+geo.s*(CREW[sayI].size||1)*(hat?1.34:1.16)+"px";b.style.setProperty("--tip",Math.max(20,Math.min(bw-20,cx-l))+"px")}
 }
+// Weight: a heavy cat tips the raft to the side it sits on, and lets go of it while in the air
+const load=()=>cats.reduce((a,c,i)=>a+(CREW[i].heavy&&!c.up?(geo.X[i]-geo.w/2)/geo.w*20:0),0);
 const slope=()=>{const a=geo.rw*.42,c=geo.w/2;return Math.max(-13,Math.min(13,-Math.atan((swellAt(c+a)-swellAt(c-a))/(2*a))*57.3))};
 const ride0=()=>sea.level.x+(swellAt(geo.w*.25)+swellAt(geo.w*.5)+swellAt(geo.w*.75))/3;
 let sprayT=0;
 function step(dt){
   if(!geo.w||!ctx)return;
   sea.t+=dt;pull(sea.level,geo.level,9,5.2,dt);const f=1-Math.exp(-dt*2);sea.amp+=(geo.amp-sea.amp)*f;sea.p+=(geo.p-sea.p)*f;sea.swell*=Math.exp(-dt*.8);
-  pull(rig.y,ride0(),170,16,dt);pull(rig.r,slope()+tilt*6,140,15,dt);pull(rig.x,tilt*((geo.w-geo.rw)/2+geo.w*.012),22,6,dt);
+  pull(rig.y,ride0(),170,16,dt);pull(rig.r,slope()+tilt*6+load(),140,15,dt);pull(rig.x,tilt*((geo.w-geo.rw)/2+geo.w*.012),22,6,dt);
   const star=sleepy?-1:cats.findIndex(c=>c.act&&c.act.t>0&&c.act.type!=="hop");
   cats.forEach((c,i)=>{let q=REST;
     if(c.act){const was=c.act.t;c.act.t+=dt;if(c.act.t>0){q=pose(c,c.act);
       if(!q){const a=AIR[c.act.type];if(a)land(i,a[1]>30);c.act=null;q=REST}}}
-    pull(c.sq,0,170,13,dt);pull(c.lean,-rig.r.x*.75,45,6,dt);
+    c.up=!!c.act&&(c.act.type==="arrive"&&c.act.t<=0||q.y>6||Math.abs(q.x)>40);
+    pull(c.sq,0,CREW[i].heavy?110:170,CREW[i].heavy?6.500:13,dt);pull(c.lean,-rig.r.x*.75,45,6,dt);
     pull(c.z,sleepy,14,6.5,dt);
     if(sleepy&&!c.act&&(c.zT-=dt)<0){c.zT=rnd(1.8,2.8);emit("z",1,i)}
     if((c.lookT-=dt)<0){c.lookT=rnd(1.5,4.5);c.look=Math.random()<.35?[0,0]:[rnd(-7,7),rnd(-2.500,2.500)]}
     const near=sea.t-hand.t<1.8&&!sleepy;
-    const to=near&&!(c.act&&c.act.type!=="pet")?[Math.max(-9,Math.min(9,(hand.x-catX(i))/geo.w*26)),Math.max(-4,Math.min(4,(hand.y-(geo.h-rig.y.x-geo.s*.75))/geo.h*16))]:star>=0&&star!==i?[Math.sign(star-i)*7,-1]:c.act||sleepy?[0,0]:c.look;
+    const to=near&&!(c.act&&c.act.type!=="pet")?[Math.max(-9,Math.min(9,(hand.x-catX(i))/geo.w*26)),Math.max(-4,Math.min(4,(hand.y-(geo.h-rig.y.x-geo.s*.75))/geo.h*16))]:star>=0&&star!==i?[Math.sign(geo.X[star]-geo.X[i])*7,-1]:c.act||sleepy?[0,0]:c.look;
     pull(c.fx,to[0],70,13,dt);pull(c.fy,to[1],70,13,dt);pull(c.head,to[0]*.7-c.lean.v*.05,50,9,dt);
     if((c.blink-=dt)<0)c.blink=rnd(1.8,5);if((c.ear-=dt)<0){c.ear=rnd(3,8);c.earS=.35}if(c.earS>0)c.earS-=dt;
     drawCat(c,i,q)});
   if(geo.surf&&(sprayT-=dt)<0){sprayT=.09-geo.p*.05;emit("spray",1)}
   gameStep(dt);drawSea();place();drawBits(dt);
 }
-function still(){sea.level.x=geo.level;sea.level.v=0;sea.amp=geo.amp;sea.p=geo.p;rig.y=spring(ride0());rig.r=spring(slope());cats.forEach((c,i)=>drawCat(c,i,REST));drawSea();place()}
+function still(){sea.level.x=geo.level;sea.level.v=0;sea.amp=geo.amp;sea.p=geo.p;rig.y=spring(ride0());rig.r=spring(slope()+load());cats.forEach((c,i)=>drawCat(c,i,REST));drawSea();place()}
 /* Touch: the cats follow your finger, purr when stroked, and jump when the water is splashed */
 const hand={x:0,y:0,t:-9,down:false,on:-1,d:0,stroked:false};
 {const sc=$("scene"),at=e=>{const b=sc.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,m=hand.down?Math.hypot(x-hand.x,y-hand.y):0;hand.x=x;hand.y=y;hand.t=sea.t;return m};
@@ -684,7 +696,7 @@ function drink(v){
 $("drinks").innerHTML=DRINKS.map(([n,v])=>`<button data-v="${v}">${n}<small>+${v} ml</small></button>`).join("");
 $("drinks").onclick=e=>{const b=e.target.closest("button");if(b)drink(+b.dataset.v)};
 $("undo").onclick=()=>{const d=S.days[ago(0)];if(!d)return;d.log.pop();if(!d.log.length)delete S.days[ago(0)];$("toast").classList.remove("on");save();render()};
-$("pals").onclick=e=>{const b=e.target.closest(".pal");if(b&&!hand.stroked){const i=+b.dataset.i;perform(i);say(i,pick(["Prrrr...","Mew!","Mrrow?",line(i)]),1150)}};
+$("pals").onclick=e=>{const b=e.target.closest(".pal");if(b&&!hand.stroked){const i=+b.dataset.i;if(CREW[i].heavy&&!cats[i].act){perform(i,"jump");setTimeout(()=>{S.leoLeft=!S.leoLeft;save();layout()},calm()?0:200)}else perform(i);say(i,pick(["Prrrr...","Mew!","Mrrow?",line(i)]),1150)}};
 $("toys").onclick=e=>{const b=e.target.closest(".toy");if(b&&!hand.stroked){sound("plop");b.classList.remove("new","hop");void b.offsetWidth;b.classList.add("hop")}};
 const openW=()=>{$("toast").classList.remove("on");wardrobe();if(!$("cats").open)$("cats").showModal()};
 const openP=()=>{$("toast").classList.remove("on");sceneUI();$("place").showModal()};
