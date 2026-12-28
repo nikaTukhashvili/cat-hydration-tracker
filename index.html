@@ -37,8 +37,11 @@ h1{color:var(--hd);font-size:1.35rem;line-height:1.2;font-weight:800;overflow-wr
 #rig{position:absolute;top:0;transform-origin:50% 50%;will-change:transform}
 #rig .raft{display:block;width:100%;height:auto;overflow:visible}
 .scene{touch-action:none;user-select:none;-webkit-user-select:none}
+#hull{position:absolute;inset:0;z-index:4;pointer-events:none}
+.flag{transform-box:fill-box;transform-origin:0 50%;animation:flag 1.6s ease-in-out infinite}
+@keyframes flag{50%{transform:skewY(7deg) scaleX(.94)}}
 #rig.ready,.ready .pal{transition:width .5s,left .6s ease-in-out,margin .5s}
-.pal{position:absolute;width:calc(var(--s)*var(--k,1));margin-left:calc(var(--s)*var(--k,1)/-2);bottom:52%;padding:0;background:none;border-radius:40%;transform:translateY(calc(var(--s)*var(--k,1)*.055))}
+.pal{position:absolute;width:calc(var(--s)*var(--k,1));margin-left:calc(var(--s)*var(--k,1)/-2);bottom:calc(52% + var(--up,0px));padding:0;background:none;border-radius:40%;transform:translateY(calc(var(--s)*var(--k,1)*.055))}
 .bubble{position:absolute;bottom:0;border-radius:50%;border:2px solid #ffffff88;animation:rise linear infinite}
 @keyframes rise{from{opacity:0}20%{opacity:1}to{transform:translateY(-120px);opacity:0}}
 svg.cat{display:block;width:100%;height:auto;overflow:visible}
@@ -137,7 +140,7 @@ select{width:100%;margin-top:6px;border:2px solid #DDB0BE;border-radius:14px;pad
   </header>
   <div class="scene" id="scene">
     <svg class="sea" aria-hidden="true"><path id="farP" fill="color-mix(in srgb,var(--water) 45%,#fff)" stroke="#fff" stroke-width="5"/><path id="midP" fill="color-mix(in srgb,var(--water) 72%,#fff)" stroke="#fff" stroke-width="4" stroke-opacity=".8"/></svg>
-    <div id="rig"><div id="raft"></div><div id="pals"></div></div>
+    <div id="rig"><div id="raft"></div><div id="pals"></div><div id="hull"></div></div>
     <svg class="sea" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--water)"/><stop offset="1" style="stop-color:var(--deep)"/></linearGradient></defs><path id="nearP" fill="url(#sg)"/><path id="nearL" fill="none" stroke="#fff" stroke-width="4" opacity=".6"/></svg>
     <div class="water" id="water"></div><div id="toys"></div><button id="bottle" aria-label="Open the message in the bottle"><svg viewBox="0 0 68 40" aria-hidden="true"><path d="M8 8H38Q46 8 50 14H58V26H50Q46 32 38 32H8Q2 32 2 20T8 8Z" fill="#DFF7EE" fill-opacity=".75" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><rect x="57" y="12" width="9" height="16" rx="3" fill="#B9793F"/><rect x="11" y="12" width="26" height="16" rx="4" fill="#FFF3D6" stroke="#E0BE8E" stroke-width="2"/><path d="M24 24C17 19 20 14 24 17.500C28 14 31 19 24 24Z" fill="#F2566E"/><path d="M9 12.500H34" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/></svg></button>
     <canvas id="fx" aria-hidden="true"></canvas><div id="game" role="status"></div>
@@ -183,7 +186,7 @@ select{width:100%;margin-top:6px;border:2px solid #DDB0BE;border-radius:14px;pad
   <label>Big white and yellow cat<input id="n4" maxlength="14" autocomplete="off"></label>
   <label>Eye patch side, as you look at the cat<select id="patch"><option value="l">Left</option><option value="r">Right</option></select></label>
   <h3>Extras</h3>
-  <label class="tg" style="margin-top:0"><input type="checkbox" id="tilt">Tilt the phone to steer the raft</label><p class="note" id="tiltMsg" aria-live="polite"></p>
+  <label class="tg" style="margin-top:0"><input type="checkbox" id="tilt">Tilt the phone to steer</label><p class="note" id="tiltMsg" aria-live="polite"></p>
   <div id="notesH" hidden><h3>Your messages</h3><div id="notes"></div></div>
   <h3>Move to another phone</h3>
   <p class="note">Progress is saved only in this browser. Copy the backup code, then paste it into the app on the new phone.</p>
@@ -369,6 +372,19 @@ function rideSVG(id,surf){
   const shape=surf?"M2 20Q30 9 90 8H330Q385 9 398 20Q386 46 320 50H100Q34 46 2 20Z":"M26 8H374A21 21 0 0 1 374 50H26A21 21 0 0 1 26 8Z";
   return `<svg class="raft" viewBox="0 0 400 58" aria-hidden="true"><defs><clipPath id="${k}"><path d="${shape}"/></clipPath></defs><g clip-path="url(#${k})"><path d="M0 0H400V60H0Z" fill="${base}"/>${deco}<path d="M0 0H400V14H0Z" fill="#fff" opacity=".28"/><path d="M0 42H400V60H0Z" opacity=".14"/></g>${id==="duck"?'<circle cx="22" cy="0" r="19" fill="#FFCB3D"/><path d="M6 -4L-10 3L6 9Z" fill="#FF8A3D" stroke="#FF8A3D" stroke-width="3" stroke-linejoin="round"/><circle cx="15" cy="-6" r="3" fill="#2B2338"/>':""}</svg>`;
 }
+// From the fourth cat on, the raft is traded for a ship. Same 400-wide grid as the raft: deck cats sit at y 28, roof cats at y -56.
+const HULL="M3 2Q22 26 62 26H352Q380 26 397 8L381 74Q374 92 350 92H92Q38 88 3 2Z";
+const hullArt=(id,k)=>{const[base,deco]=id&&RIDES[id]?RIDES[id]:["#F2566E",'<path d="M0 20H400V30H0Z" fill="#fff"/>'];
+  return `<defs><clipPath id="${k}"><path d="${HULL}"/></clipPath></defs><g clip-path="url(#${k})"><path d="M0 0H400V95H0Z" fill="${base}"/><g transform="translate(0 26)">${deco}</g><path d="M0 0H400V34H0Z" fill="#fff" opacity=".16"/></g><path d="M5 5Q24 27 62 27H352Q380 27 395 11" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><g fill="#CDEFF7" stroke="#fff" stroke-width="3.5">${[100,155,245,300].map(x=>`<circle cx="${x}" cy="43" r="6.500"/>`).join("")}</g>${id==="duck"?'<circle cx="16" cy="-6" r="19" fill="#FFCB3D"/><path d="M0 -10L-14 -3L0 4Z" fill="#FF8A3D" stroke="#FF8A3D" stroke-width="3" stroke-linejoin="round"/><circle cx="10" cy="-12" r="3" fill="#2B2338"/>':""}`};
+const FLAGS=["#FFCB3D","#7ADFE8","#FF9CC0","#8BD17C"];
+const cabinArt=id=>{const base=(RIDES[id]||RIDES[""])[0],rope=(x0,y0,x1,y1)=>`<path d="M${x0} ${y0}L${x1} ${y1}" stroke="#fff" stroke-width="2.5"/>`+[.16,.32,.48,.64,.8].map((u,i)=>{const x=x0+(x1-x0)*u,y=y0+(y1-y0)*u;return `<path d="M${x-7} ${y-(x1<x0?-4:4)}L${x+7} ${y+(x1<x0?-4:4)}L${x} ${y+15}Z" fill="${FLAGS[i%4]}"/>`}).join("");
+  return `${rope(197,-196,8,4)}${rope(197,-196,392,10)}<rect x="193" y="-206" width="8" height="160" rx="4" fill="#A8703F"/><g class="flag"><path d="M201 -204Q216 -210 230 -203T258 -202L248 -190L258 -178Q244 -174 230 -179T201 -180Z" fill="${base}"/><g transform="translate(219 -201) scale(.8)" fill="#fff"><ellipse cx="12" cy="16" rx="5.5" ry="4.5"/><circle cx="4.8" cy="11" r="2.2"/><circle cx="9.3" cy="6.6" r="2.3"/><circle cx="14.7" cy="6.6" r="2.3"/><circle cx="19.2" cy="11" r="2.2"/></g></g>
+  <rect x="78" y="-48" width="244" height="80" rx="8" fill="#6FA9CF"/><path d="M78 -44H322V-32H78Z" opacity=".14"/><g fill="#FFE9A8" stroke="#fff" stroke-width="4">${[114,157,243,286].map(x=>`<circle cx="${x}" cy="-10" r="12"/>`).join("")}</g><path d="M183 30V-14Q183 -28 200 -28T217 -14V30Z" fill="#3E5F93" stroke="#fff" stroke-width="4"/><circle cx="210" cy="6" r="2.500" fill="#FFCB3D"/>
+  <rect x="60" y="-58" width="280" height="15" rx="7.500" fill="#fff"/><rect x="66" y="-47" width="268" height="5" fill="${base}"/>`};
+const shipBack=id=>`<svg class="raft" viewBox="0 0 400 58" aria-hidden="true">${cabinArt(id)}</svg>`;
+const shipFront=id=>`<svg class="raft" viewBox="0 0 400 58" aria-hidden="true">${hullArt(id,"s"+(++uid))}</svg>`;
+const isShip=()=>crewN()>3;
+const rideCard=id=>isShip()?`<svg class="raft" viewBox="-14 -64 428 158" aria-hidden="true">${cabinArt(id).replace(/^[\s\S]*?<\/g><\/g>/,"")}${hullArt(id,"s"+(++uid))}</svg>`:rideSVG(id,S.mode==="surf");
 const ride=()=>owned("ring",S.ride)?S.ride:"";
 const PAW='<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.5" ry="4.5"/><circle cx="4.8" cy="11" r="2.2"/><circle cx="9.3" cy="6.6" r="2.3"/><circle cx="14.7" cy="6.6" r="2.3"/><circle cx="19.2" cy="11" r="2.2"/></svg>';
 const FISH='<path d="M2 12Q9 3 16 11L22 6V18L16 13Q9 21 2 12Z" fill="#FF9A3D"/><circle cx="7" cy="11" r="1.4" fill="#40223F"/>';
@@ -396,13 +412,14 @@ const newCat=()=>({sq:spring(0),lean:spring(0),head:spring(0),z:spring(0),zT:rnd
 
 function layout(){
   const sc=$("scene"),h=sc.clientHeight,w=sc.clientWidth,n=crewN(),surf=S.mode==="surf";
-  const s=Math.max(58,Math.min([0,230,215,195,165,150][n],h*[0,.47,.44,.4,.4,.37][n],w*[0,.47,.42,.36,.29,.262][n])),rw=Math.min(w*.93,s*[0,1.55,2.15,2.65,3.25,3.56][n]);
+  const ship=isShip(),sw=Math.min(w*.96,h*1.12),s=ship?sw*.315:Math.min([0,230,215,195][n],h*[0,.47,.44,.4][n],w*[0,.47,.42,.36][n]),rw=ship?sw:Math.min(w*.93,s*[0,1.55,2.15,2.65][n]);
   const d=today(),p=Math.min(1,sum(d)/d.goal),amp=surf?7+p*Math.min(24,h*.065):3.5+p*3;
-  const base=Math.min(64,h*.2),tall=s*(n>4?1.5:1.3)+42+amp,level=base+p*Math.max(h*.12,h-tall-base);
-  geo={w,h,s,n,p,surf,amp,level,rw};
-  const R=$("rig"),X=[0,[50],[28,72],[19,50,81],[14,38,62,86],S.leoLeft?[34,52.5,71,89.5,12.5]:[10.5,29,47.5,66,87.5]][n];
+  const base=ship?Math.min(56,h*.15):Math.min(64,h*.2),tall=ship?rw*.66+30:s*1.3+42+amp,level=base+p*Math.max(h*.12,h-tall-base);
+  const lvl=ship?[1,1,0,0,0]:[0,0,0];   // 1 = up on the cabin roof
+  geo={w,h,s,n,p,surf,amp,level,rw,ship,lvl,ride:rw*(ship?.14:.118),up:lvl.map(v=>v*rw*.21)};
+  const R=$("rig"),X=[0,[50],[28,72],[19,50,81],[37,63,16,84],S.leoLeft?[39,71.5,57,86,18]:[28.5,61,14,43,82]][n];
   R.style.width=rw+"px";R.style.left=(w-rw)/2+"px";R.style.setProperty("--s",s+"px");
-  [...$("pals").children].forEach((e,i)=>{e.style.left=X[i]+"%";e.style.setProperty("--k",CREW[i].size||1)});geo.X=X.map(x=>(w-rw)/2+x/100*rw);
+  [...$("pals").children].forEach((e,i)=>{e.style.left=X[i]+"%";e.style.setProperty("--up",geo.up[i]+"px");e.style.zIndex=ship?2-lvl[i]:"";e.style.setProperty("--k",CREW[i].size||1)});geo.X=X.map(x=>(w-rw)/2+x/100*rw);
   const c=$("fx"),q=Math.min(2,devicePixelRatio||1);if(c.width!==Math.round(w*q)||c.height!==Math.round(h*q)){c.width=Math.round(w*q);c.height=Math.round(h*q);ctx=c.getContext("2d");ctx.scale(q,q)}
   if(!sea.level.x)sea.level.x=level;
   if(calm())still();
@@ -410,7 +427,7 @@ function layout(){
 function drawPals(){
   const n=crewN(),k=JSON.stringify([S.mode,ride(),S.crew.map(c=>[c.name,owned("hat",c.hat)&&c.hat]),S.patch,n]);
   if(k===sceneKey)return;sceneKey=k;
-  $("raft").innerHTML=rideSVG(ride(),S.mode==="surf");
+  $("raft").innerHTML=isShip()?shipBack(ride()):rideSVG(ride(),S.mode==="surf");$("hull").innerHTML=isShip()?shipFront(ride()):"";
   $("pals").innerHTML=CREW.slice(0,n).map((_,i)=>`<button class="pal" data-i="${i}" aria-label="Pet ${esc(S.crew[i].name)}">${crewSVG(i)}</button>`).join("");
   [...$("pals").children].forEach((e,i)=>{const c=cats[i]||(cats[i]=newCat()),q=s=>e.querySelector(s);
     c.el={all:q(".all"),head:q(".head"),face:q(".face"),earL:q(".earL"),earR:q(".earR"),tail:[...e.querySelectorAll(".tail")],open:q(".open"),happy:q(".happy"),sleep:q(".sleep")};c.eyes="open";c.wasBack=c.wasUp=c.wasHid=false});
@@ -460,25 +477,25 @@ function pose(c,a){
     else if(u<.5){const z=(u-.18)/.32;q.x=-14+z*z*(W+14);q.rot=13;q.y=Math.abs(Math.sin(z*9))*10}
     else{const z=(u-.5)/.5;q.x=-W*(1-z)**3;q.rot=13*(1-z);q.y=Math.abs(Math.sin(z*12))*10*(1-z)}}
   return q}
-function perform(i,type=pick(tricks()),delay=0){const c=cats[i];if(!c)return;if(calm())return;c.act={type,t:-delay,i}}
+function perform(i,type=pick(tricks()),delay=0){const c=cats[i];if(!c)return;if(calm())return;if(type==="zoom"&&geo.lvl[i])type="spin";c.act={type,t:-delay,i}}
 function land(i,heavy){ // the raft dips and the neighbours feel it
   const side=(geo.X[i]-geo.w/2)/geo.w;cats[i].sq.v-=heavy?3.2:1.2;rig.y.v-=heavy?105:24;rig.r.v+=side*(heavy?62:16);
   const big=heavy&&CREW[i].heavy;if(big){rig.y.v-=90;rig.r.v+=side*110}
-  cats.forEach((c,j)=>{if(j!==i&&heavy){c.sq.v-=1.3;if(big&&!c.act)perform(j,"boing",.03+Math.abs(geo.X[j]-geo.X[i])/geo.w*.16)}});if(heavy){emit("drop",big?26:12,i);sound("splash",big?1:.55)}}
+  cats.forEach((c,j)=>{if(j!==i&&heavy){c.sq.v-=1.3;if(big&&!c.act)perform(j,"boing",.03+Math.abs(geo.X[j]-geo.X[i])/geo.w*.16)}});if(heavy&&!geo.lvl[i]){emit("drop",big?26:12,i);sound("splash",big?1:.55)}}
 
 /* Particles, drawn on one canvas */
 const HEART=new Path2D("M12 21C-4 10 6 0 12 7C18 0 28 10 12 21Z"),STAR=new Path2D("M12 1L15 9L23 9L17 14L19 22L12 17L5 22L7 14L1 9L9 9Z");
 const FB=new Path2D("M2 12Q9 3 16 11L22 6V18L16 13Q9 21 2 12Z");
 function emit(k,n,i=0,at=null){
-  if(calm()||!geo.w)return;const L=geo.h-sea.level.x,cx=at??(i in geo.X?catX(i):geo.w/2);
+  if(calm()||!geo.w)return;const L=geo.h-sea.level.x,cx=at??(i in geo.X?catX(i):geo.w/2),U=L-(at==null&&geo.up[i]||0);
   for(let j=0;j<n;j++){
     if(k==="drop"){const a=rnd(-1,1);bits.push({k,x:cx+a*geo.s*.45,y:L,vx:a*130+rnd(-30,30),vy:-rnd(140,330),g:720,r:rnd(2.5,6),life:2})}
     if(k==="spray")bits.push({k:"drop",x:(geo.w+geo.rw)/2-10,y:L-rnd(0,8),vx:rnd(20,130),vy:-rnd(60,130+geo.p*130),g:620,r:rnd(1.5,4.500),life:1.2});
     if(k==="fish"){const dir=j%2?1:-1;bits.push({k,x:at??geo.w/2-dir*rnd(.1,.42)*geo.w,y:L+14,vx:dir*rnd(60,120),vy:-rnd(300,430),g:760,r:rnd(.9,1.25),life:3,wait:j*.11})}
-    if(k==="z")bits.push({k,x:cx+geo.s*.22,y:L-geo.s*1.02,vx:7,vy:-22,g:0,r:rnd(15,23),life:2.2,w:rnd(0,6)});
-    if(k==="heart")bits.push({k,x:cx+rnd(-34,34),y:L-geo.s*rnd(.7,1.1),vx:0,vy:-rnd(45,75),g:0,r:rnd(.6,1.1),life:1.5,w:rnd(0,6)});
-    if(k==="dot")bits.push({k,x:cx+rnd(-60,60),y:L-geo.s*rnd(.3,1.2),vx:0,vy:-22,g:0,r:rnd(4,9),life:.7,c:pick(["#FFCB3D","#FF7E93","#7ADFE8","#B79CFF"])});
-    if(k==="star")bits.push({k,x:cx,y:L-geo.s*.8,vx:rnd(-190,190),vy:-rnd(160,360),g:420,r:rnd(.6,1.1),life:1.8,w:rnd(0,6)})}
+    if(k==="z")bits.push({k,x:cx+geo.s*.22,y:U-geo.s*1.02,vx:7,vy:-22,g:0,r:rnd(15,23),life:2.2,w:rnd(0,6)});
+    if(k==="heart")bits.push({k,x:cx+rnd(-34,34),y:U-geo.s*rnd(.7,1.1),vx:0,vy:-rnd(45,75),g:0,r:rnd(.6,1.1),life:1.5,w:rnd(0,6)});
+    if(k==="dot")bits.push({k,x:cx+rnd(-60,60),y:U-geo.s*rnd(.3,1.2),vx:0,vy:-22,g:0,r:rnd(4,9),life:.7,c:pick(["#FFCB3D","#FF7E93","#7ADFE8","#B79CFF"])});
+    if(k==="star")bits.push({k,x:cx,y:U-geo.s*.8,vx:rnd(-190,190),vy:-rnd(160,360),g:420,r:rnd(.6,1.1),life:1.8,w:rnd(0,6)})}
 }
 function drawBits(dt){
   ctx.clearRect(0,0,geo.w,geo.h);const L=geo.h-sea.level.x;
@@ -557,7 +574,7 @@ function drawCat(c,i,q,rr){
   e.head.setAttribute("transform",`translate(0 ${(Math.sin(br-.5)*1.3+Z*6).toFixed(2)}) rotate(${(c.head.x+q.head+Z*(c.ph>3?9:-9)).toFixed(2)} 100 132)`);
   e.face.setAttribute("transform",`translate(${c.fx.x.toFixed(2)} ${c.fy.x.toFixed(2)})`);
   const bk=!!q.back;if(bk!==!!c.wasBack){c.wasBack=bk;e.face.style.display=bk?"none":""}
-  const lift=!!c.act&&c.act.t>0;if(lift!==!!c.wasUp){c.wasUp=lift;e.all.ownerSVGElement.parentNode.style.zIndex=lift?3:""}
+  const lift=!geo.ship&&!!c.act&&c.act.t>0;if(lift!==!!c.wasUp){c.wasUp=lift;e.all.ownerSVGElement.parentNode.style.zIndex=lift?3:""}
   const hid=!!c.act&&c.act.type==="arrive"&&c.act.t<=0;if(hid!==!!c.wasHid){c.wasHid=hid;e.all.style.display=hid?"none":""}
   const w=1.5+(c.act?2.5:0),a=Math.sin(t*w+c.ph),b=Math.sin(t*w+c.ph-.9),b2=Math.sin(t*w+c.ph-1.7);
   const td=`M136 206C${160+a*2} ${213+a*2} ${178+b*5} ${194+b*3} ${170+b2*11} ${162+b2*4}`;e.tail.forEach(p=>p.setAttribute("d",td));
@@ -569,15 +586,15 @@ function drawCat(c,i,q,rr){
 const REST={x:0,y:0,sq:0,sx:1,rot:0,turn:0,head:0,happy:false};
 function place(){
   const {w,h,surf,rw}=geo,drift=shift=(surf?Math.sin(sea.t*.5)*w*.018:0)+rig.x.x,R=$("rig");
-  R.style.transform=`translate(${drift.toFixed(2)}px,${(h-rig.y.x-rw*.118).toFixed(2)}px) rotate(${rig.r.x.toFixed(2)}deg)`;
+  R.style.transform=`translate(${drift.toFixed(2)}px,${(h-rig.y.x-geo.ride).toFixed(2)}px) rotate(${rig.r.x.toFixed(2)}deg)`;
   [...$("toys").children].forEach((e,i)=>{const x=TOYX[i]/100*w;e.style.translate=`0 ${(h-sea.level.x-swellAt(x)+DIP[i]-30).toFixed(1)}px`});
   {const x=w*.62;$("bottle").style.transform=`translate(${(x-34).toFixed(1)}px,${(h-sea.level.x-swellAt(x)-24).toFixed(1)}px) rotate(${(Math.sin(sea.t*1.3)*9-14).toFixed(1)}deg)`}
   if(sayI>=0){const b=$("say"),bw=b.offsetWidth,cx=catX(sayI),l=Math.max(8,Math.min(w-bw-8,cx-bw/2)),hat=owned("hat",S.crew[sayI].hat)&&!["shades","bow","flower"].includes(S.crew[sayI].hat);
-    b.style.left=l+"px";b.style.bottom=rig.y.x+geo.s*(CREW[sayI].size||1)*(hat?1.34:1.16)+"px";b.style.setProperty("--tip",Math.max(20,Math.min(bw-20,cx-l))+"px")}
+    b.style.left=l+"px";b.style.bottom=Math.min(h-b.offsetHeight-2,rig.y.x+geo.up[sayI]+(geo.ship?rw*.022:0)+geo.s*(CREW[sayI].size||1)*(hat?1.34:1.16))+"px";b.style.setProperty("--tip",Math.max(20,Math.min(bw-20,cx-l))+"px")}
 }
 // Weight: a heavy cat tips the raft to the side it sits on, and lets go of it while in the air
-const load=()=>cats.reduce((a,c,i)=>a+(CREW[i].heavy&&!c.up?(geo.X[i]-geo.w/2)/geo.w*20:0),0);
-const slope=()=>{const a=geo.rw*.42,c=geo.w/2;return Math.max(-13,Math.min(13,-Math.atan((swellAt(c+a)-swellAt(c-a))/(2*a))*57.3))};
+const load=()=>cats.reduce((a,c,i)=>a+(CREW[i].heavy&&!c.up?(geo.X[i]-geo.w/2)/geo.w*17:0),0);
+const slope=()=>(geo.ship?.85:1)*slope0(),slope0=()=>{const a=geo.rw*.42,c=geo.w/2;return Math.max(-13,Math.min(13,-Math.atan((swellAt(c+a)-swellAt(c-a))/(2*a))*57.3))};
 const ride0=()=>sea.level.x+(swellAt(geo.w*.25)+swellAt(geo.w*.5)+swellAt(geo.w*.75))/3;
 let sprayT=0;
 function step(dt){
@@ -594,7 +611,7 @@ function step(dt){
     if(sleepy&&!c.act&&(c.zT-=dt)<0){c.zT=rnd(1.8,2.8);emit("z",1,i)}
     if((c.lookT-=dt)<0){c.lookT=rnd(1.5,4.5);c.look=Math.random()<.35?[0,0]:[rnd(-7,7),rnd(-2.500,2.500)]}
     const near=sea.t-hand.t<1.8&&!sleepy;
-    const to=near&&!(c.act&&c.act.type!=="pet")?[Math.max(-9,Math.min(9,(hand.x-catX(i))/geo.w*26)),Math.max(-4,Math.min(4,(hand.y-(geo.h-rig.y.x-geo.s*.75))/geo.h*16))]:star>=0&&star!==i?[Math.sign(geo.X[star]-geo.X[i])*7,-1]:c.act||sleepy?[0,0]:c.look;
+    const to=near&&!(c.act&&c.act.type!=="pet")?[Math.max(-9,Math.min(9,(hand.x-catX(i))/geo.w*26)),Math.max(-4,Math.min(4,(hand.y-(geo.h-rig.y.x-geo.up[i]-geo.s*.75))/geo.h*16))]:star>=0&&star!==i?[Math.sign(geo.X[star]-geo.X[i])*7,-1]:c.act||sleepy?[0,0]:c.look;
     pull(c.fx,to[0],70,13,dt);pull(c.fy,to[1],70,13,dt);pull(c.head,to[0]*.7-c.lean.v*.05,50,9,dt);
     if((c.blink-=dt)<0)c.blink=rnd(1.8,5);if((c.ear-=dt)<0){c.ear=rnd(3,8);c.earS=.35}if(c.earS>0)c.earS-=dt;
     drawCat(c,i,q)});
@@ -622,10 +639,10 @@ let bgKey="";
 function drawBg(){const b=bgNow();if(bgKey===b.id)return;bgKey=b.id;$("bg").innerHTML=bgHTML(b);
   const R=document.documentElement.style;R.setProperty("--water",b.water);R.setProperty("--deep",b.deep);R.setProperty("--hd",b.hd);
   document.querySelector("meta[name=theme-color]").content=b.deep}
-const nm=x=>x.name.replace(/ ring$/,S.mode==="surf"?" board":" raft");
-const demoRide=(surf)=>`<span class="mini">${crewSVG(0)}${rideSVG(ride(),surf)}</span>`;
+const nm=x=>x.name.replace(/ ring$/,isShip()?" ship":S.mode==="surf"?" board":" raft");
+const demoRide=(surf)=>`<span class="mini">${isShip()?rideCard(ride()):crewSVG(0)+rideSVG(ride(),surf)}</span>`;
 function sceneUI(){const f=fish(),cur=bgNow().id;
-  $("modeGrid").innerHTML=[["float","Floating"],["surf","Surfing"]].map(([id,n])=>`<button class="card" data-id="${id}" aria-pressed="${S.mode===id}">${demoRide(id==="surf")}${n}<small>${id==="surf"?"Big waves that grow":"Calm water, rising tide"}</small></button>`).join("");
+  $("modeGrid").innerHTML=[["float","Floating"],["surf",isShip()?"Big waves":"Surfing"]].map(([id,n])=>`<button class="card" data-id="${id}" aria-pressed="${S.mode===id}">${demoRide(id==="surf")}${n}<small>${id==="surf"?"Waves that grow as you drink":"Calm water, rising tide"}</small></button>`).join("");
   $("bgGrid").innerHTML=BGS.map(b=>`<button class="card" data-id="${b.id}" aria-pressed="${b.id===cur}" ${b.at<=f?"":"disabled"}><span class="view">${bgHTML(b)}<i style="position:absolute;left:0;right:0;bottom:0;height:24px;background:${b.water}"></i></span>${b.name}<small>${b.at>f?b.at+" fish":b.id===cur?"Chosen":"Tap to pick"}</small></button>`).join("")}
 const tricks=()=>["wiggle",...ITEMS.filter(x=>x.k==="trick"&&x.at<=fish()).map(x=>x.id)];
 let sayD;
@@ -640,23 +657,23 @@ function wardrobe(){
   $("next").textContent=`You have ${f} fish. Every ${FISH_ML} ml is 1 fish, up to the daily goal, plus ${STREAK_FISH} for each goal day in a row. Jumping fish you catch count too, up to ${CATCH_MAX} a day.`;
   $("tabs").innerHTML=S.crew.map((c,i)=>i<n?`<button data-i="${i}" aria-pressed="${i===tab}">${crewSVG(i)}${esc(c.name)}</button>`:`<button disabled>${catSVG(CREW[i])}???<small>${CREW[i].goals-goals()} more goal${CREW[i].goals-goals()>1?"s":""}</small></button>`).join("");
   const card=(id,name,ok,on,pic,need)=>`<button class="card" data-id="${id}" aria-pressed="${on}" ${ok?"":"disabled"}>${pic}${name}<small>${!ok?need:on?"Wearing":"Tap to wear"}</small></button>`;
-  const w0=owned("hat",w.hat)?w.hat:"",r0=ride(),sf=S.mode==="surf";
-  $("ringH").textContent=S.mode==="surf"?"Surfboards":"Rafts";
+  const w0=owned("hat",w.hat)?w.hat:"",r0=ride();
+  $("ringH").textContent=isShip()?"Ships":S.mode==="surf"?"Surfboards":"Rafts";
   $("hatGrid").innerHTML=card("","None",true,!w0,crewSVG(tab,{hat:""}),"")+ITEMS.filter(x=>x.k==="hat").map(x=>card(x.id,x.name,x.at<=f,x.id===w0,catSVG(CREW[tab],{hat:x.id}),x.at+" fish")).join("");
-  $("ringGrid").innerHTML=(card("","Classic",true,!r0,rideSVG("",sf),"")+ITEMS.filter(x=>x.k==="ring").map(x=>card(x.id,nm(x),x.at<=f,x.id===r0,rideSVG(x.id,sf),x.at+" fish")).join("")).replaceAll("Wearing","Riding").replaceAll("Tap to wear","Tap to ride");
+  $("ringGrid").innerHTML=(card("","Classic",true,!r0,rideCard(""),"")+ITEMS.filter(x=>x.k==="ring").map(x=>card(x.id,nm(x),x.at<=f,x.id===r0,rideCard(x.id),x.at+" fish")).join("")).replaceAll("Wearing","Riding").replaceAll("Tap to wear","Tap to ride");
   $("trickGrid").innerHTML=[{id:"wiggle",name:"Wiggle",at:0},...ITEMS.filter(x=>x.k==="trick")].map(x=>`<button class="card" data-id="${x.id}" ${x.at<=f?"":"disabled"}>${x.name}<small>${x.at<=f?"Tap to play":x.at+" fish"}</small></button>`).join("");
 }
 function render(){
   const d=today(),ml=sum(d),p=ml/d.goal,f=fish(),hr=new Date().getHours();
   shownDay=ago(0);checkSleep();wasSleepy=sleepy;
   $("hi").textContent=(hr<5?"Still up":hr<12?"Good morning":hr<18?"Hi":"Good evening")+(S.name?`, ${S.name}!`:"!");
-  const n=crewN(),nms=S.crew.slice(0,n).map(x=>x.name),all=n>1?nms.slice(0,-1).join(", ")+" and "+nms[n-1]:nms[0],nc=CREW[n],left=nc?nc.goals-goals():0,who=nc&&S.crew[n].name;
+  const n=crewN(),nms=S.crew.slice(0,n).map(x=>x.name),all=n>3?"The whole crew":n>1?nms.slice(0,-1).join(", ")+" and "+nms[n-1]:nms[0],nc=CREW[n],left=nc?nc.goals-goals():0,who=nc&&S.crew[n].name;
   $("msg").textContent=!saved?"This browser is blocking storage, so progress won't be kept.":
     ml>=d.goal+1500?"That's plenty for today. No need for more!":
     sleepy&&p<1?`Zzz... A sip will wake ${n>1?"the cats":nms[0]} up!`:
-    p>=1?(nc?`Goal done! ${left} more goal${left>1?"s":""} until ${who} arrives.`:`Goal done! ${all} are so proud.`):
+    p>=1?(nc?`Goal done! ${left} more goal${left>1?"s":""} until ${who} arrives.`:`Goal done! ${all} ${n>3?"is":"are"} so proud.`):
     nc&&left===1?`Finish today's goal and ${who} moves in!`:
-    p>=.6?`Nearly there, ${d.goal-ml} ml to go.`:p>0?"Every sip lifts them higher.":`${all} ${n>1?"are":"is"} waiting for a sip.`;
+    p>=.6?`Nearly there, ${d.goal-ml} ml to go.`:p>0?"Every sip lifts them higher.":`${all} ${n>1&&n<4?"are":"is"} waiting for a sip.`;
   $("streak").textContent=streak();
   $("ml").textContent=ml;$("goal").textContent=`of ${d.goal} ml`;$("undo").disabled=!d.log.length;
   const nx=ITEMS.find(x=>x.at>f),pv=[...ITEMS].reverse().find(x=>x.at<=f),lo=pv?pv.at:0;
@@ -686,7 +703,7 @@ function drink(v){
     const nu=n>n0?n-1:-1,g=goals();
     $("winCat").innerHTML=nu>=0?crewSVG(nu):'<div class="trio">'+S.crew.slice(0,n).map((_,j)=>crewSVG(j)).join("")+"</div>";
     $("winT").textContent=nu>=0?`${S.crew[nu].name} moved in!`:"Goal reached!";
-    $("winP").textContent=`${g} goal${g>1?"s":""} finished, ${days(streak())} in a row.`+(CREW[n]?` ${CREW[n].goals-g} more until the next cat.`:" The whole crew is purring.");
+    $("winP").textContent=(n0<4&&n>3?"The raft got too small, so they traded it for a ship! ":"")+`${g} goal${g>1?"s":""} finished, ${days(streak())} in a row.`+(CREW[n]?` ${CREW[n].goals-g} more until the next cat.`:" The whole crew is purring.");
     for(let j=0;j<n0;j++){perform(j,"jump",.18*j);emit("star",9,j)}
     sound("goal",0,.2);if(nu>=0){perform(nu,"arrive",.9)}
     setTimeout(()=>{if(!$("win").open)$("win").showModal()},n>n0?2700:1900);
@@ -713,7 +730,7 @@ $("snd").onclick=()=>{S.sound=!S.sound;save();render();if(S.sound){unlock();setT
 $("bottle").onclick=()=>{if(hand.stroked)return;const n=noteNow();if(n){sound("chime");openNote(n)}};
 $("tilt").onchange=async e=>{const m=$("tiltMsg");if(!e.target.checked){S.tilt=false;tiltOff();m.textContent="";save();return}
   tiltSeen=false;const ok=await tiltOn();S.tilt=ok;e.target.checked=ok;save();if(!ok){m.textContent="Motion isn't available here. It needs a phone, and your OK if it asks.";return}
-  m.textContent="Tilt your phone to steer the raft.";setTimeout(()=>{if(S.tilt&&!tiltSeen){m.textContent="No tilt signal here. This one needs a phone.";S.tilt=false;$("tilt").checked=false;tiltOff();save()}},1800)};
+  m.textContent="Tilt your phone to steer.";setTimeout(()=>{if(S.tilt&&!tiltSeen){m.textContent="No tilt signal here. This one needs a phone.";S.tilt=false;$("tilt").checked=false;tiltOff();save()}},1800)};
 $("notes").onclick=e=>{const b=e.target.closest("button");if(b)openNote(NOTES[+b.dataset.i])};
 $("openSet").onclick=()=>{fill();$("tilt").checked=S.tilt;$("tiltMsg").textContent="";
   const old=NOTES.map((n,i)=>[n,i]).filter(([n])=>S.read.some(k=>n.date?k.endsWith(n.date):k==="g"+n.goals));$("notesH").hidden=!old.length;$("notes").innerHTML=old.map(([n,i])=>`<button class="x" data-i="${i}">From ${esc(n.from)}</button>`).join("");$("code").value="";$("codeMsg").textContent="";$("set").showModal()};
